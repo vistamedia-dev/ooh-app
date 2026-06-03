@@ -3,9 +3,7 @@ import { Head, router } from "@inertiajs/react";
 import axios from "axios";
 import Logo from "@/Assets/Img/logo-vista-media.png";
 
-const api = axios.create({
-    baseURL: "http://ooh-app.test",
-});
+import { api } from "@/apiService";
 
 import Svg from "@/Components/Svg";
 import SpinSvg from "@/Assets/Svg/SpinSvg";
