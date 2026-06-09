@@ -12,7 +12,7 @@ class PurchaseOrderRepository
     }
 
     public function getById(int $id, array $fields){
-        return PurchaseOrder::select($fields)->with('purchase_request')->with('purchase_request.warehouse')->with('products')->with('order_products')->with('products.product_category')->with('supplier')->with('user')->findOrFail($id);
+        return PurchaseOrder::select($fields)->with('purchase_request')->with('purchase_request.warehouse')->with('purchase_request.products')->with('products')->with('order_products')->with('products.product_category')->with('supplier')->with('user')->findOrFail($id);
     }
 
     public function getLastOrder(){

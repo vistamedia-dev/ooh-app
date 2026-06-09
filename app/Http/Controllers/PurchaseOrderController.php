@@ -76,10 +76,29 @@ class PurchaseOrderController extends Controller
     public function update(PurchaseOrderRequest $request, int $id)
     {
         try {
-            // Update Inbound Transaction and Inbound Transaction Products
+            $requestProducts = $request->request_products;
+            $newProducts = $request->products;
+
+            $purchaseRequest = PurchaseRequest::findOrFail($request->purchase_request_id);
+            $sync_products = [];
+            
+            for($i = 0; $i < count($requestProducts); $i++){
+                $qty = 0;
+                for($j = 0; $j < count($newProducts); $j++){
+                    if ($newProducts[$j]['id'] == $requestProducts[$i]['id']) {
+                        $qty = $newProducts[$j]['qty'];
+                    }
+                }
+                $sync_products[$requestProducts[$i]['id']] = [
+                        'po_qty' => $qty
+                    ];
+            }
+
+            $purchaseRequest->products()->syncWithoutDetaching($sync_products);
+
             $purchase_order = $this->purchaseOrderService->update($id, $request->validated());
             
-            $this->purchaseOrderService->updateProduct($id, $request->products);
+            $this->purchaseOrderService->updateProduct($id, $newProducts);
 
             return response()->json(new PurchaseOrderResource($purchase_order));
         } catch (ModelNotFoundException $e) {

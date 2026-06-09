@@ -27,17 +27,7 @@ export default function Create() {
 
     const [productOptions, setProductOptions] = useState([]);
     const [supplierOptions, setSupplierOptions] = useState([]);
-    const [rows, setRows] = useState([
-        {
-            value: null,
-            code: null,
-            name: null,
-            unit: null,
-            qty: null,
-            price: null,
-            total: 0,
-        },
-    ]);
+    const [rows, setRows] = useState([]);
     const [selectedSupplier, setSelectedSupplier] = useState();
     const [isSelected, setIsSelected] = useState(false);
     const [selectedRowId, setSelectedRowId] = useState(null);
@@ -57,7 +47,8 @@ export default function Create() {
         created_at: "",
         warehouse_address: "",
     });
-    const [products, setProducts] = useState([]);
+    const [requestProducts, setRequestProducts] = useState([]);
+    const [newProducts, setNewProducts] = useState([]);
     const [subTotal, setSubTotal] = useState(0);
     const [tax, setTax] = useState(0);
     const [grandTotal, setGrandTotal] = useState(0);
@@ -105,12 +96,12 @@ export default function Create() {
         setIsSelected(true);
 
         if (rowIndex === rows.length - 1 && selectedOption) {
-            const newProduct = {
+            const changeNewProduct = {
                 id: selectedOption.value,
-                price: 0,
                 qty: selectedOption.qty,
+                price: 0,
             };
-            setProducts([...products, newProduct]);
+            setNewProducts([...newProducts, changeNewProduct]);
             setRows([
                 ...updatedRows,
                 {
@@ -124,14 +115,14 @@ export default function Create() {
                 },
             ]);
         } else {
-            const newProducts = [...products];
-            const newProduct = {
+            const changeNewProducts = [...newProducts];
+            const changeNewProduct = {
                 id: selectedOption.value,
                 qty: selectedOption.qty,
                 price: rows[rowIndex].price,
             };
-            newProducts[rowIndex] = newProduct;
-            setProducts(newProducts);
+            changeNewProducts[rowIndex] = changeNewProduct;
+            setNewProducts(changeNewProducts);
         }
     };
     const handleSelectSupplierChange = (selectedOption) => {
@@ -145,49 +136,40 @@ export default function Create() {
             email: selectedOption.email,
         });
     };
-    const handleSelectRequestChange = (selectedOption) => {
-        setData("purchase_request_id", selectedOption.value);
-        setPurchaseRequest({
-            number: selectedOption.number,
-            request_by: selectedOption.request_by,
-            note: selectedOption.note,
-            created_at: selectedOption.created_at,
-            warehouse_address: selectedOption.warehouse_address,
-            products: selectedOption.products,
-        });
-        selectedOption.products.map((item) => {
-            if (item.pivot.po_qty < item.pivot.request_qty) {
-                const newProduct = {
-                    value: item.id,
-                    label: item.code + " | " + item.name,
-                    code: item.code,
-                    name: item.name,
-                    unit: item.unit,
-                    qty: item.pivot.request_qty,
-                };
-                setProductOptions((prevProductOptions) => [
-                    newProduct,
-                    ...prevProductOptions,
-                ]);
-            }
-        });
-        // const formattedProductOptions = selectedOption.products.map((item) => ({
-        //     value: item.id,
-        //     label: item.code + " | " + item.name,
-        //     code: item.code,
-        //     name: item.name,
-        //     unit: item.unit,
-        //     qty: item.pivot.request_qty,
-        // }));
-        // setProductOptions(formattedProductOptions);
-    };
+    // const handleSelectRequestChange = (selectedOption) => {
+    //     setData("purchase_request_id", selectedOption.value);
+    //     setPurchaseRequest({
+    //         number: selectedOption.number,
+    //         request_by: selectedOption.request_by,
+    //         note: selectedOption.note,
+    //         created_at: selectedOption.created_at,
+    //         warehouse_address: selectedOption.warehouse_address,
+    //         products: selectedOption.products,
+    //     });
+    //     selectedOption.products.map((item) => {
+    //         if (item.pivot.po_qty < item.pivot.request_qty) {
+    //             const newProductOption = {
+    //                 value: item.id,
+    //                 label: item.code + " | " + item.name,
+    //                 code: item.code,
+    //                 name: item.name,
+    //                 unit: item.unit,
+    //                 qty: item.pivot.request_qty,
+    //             };
+    //             setProductOptions((prevProductOptions) => [
+    //                 newProductOption,
+    //                 ...prevProductOptions,
+    //             ]);
+    //         }
+    //     });
+    // };
 
     const removeRow = (indexToRemove) => {
         const updatedRows = rows.filter((_, index) => index !== indexToRemove);
-        const updatedProducts = products.filter(
+        const updatedProducts = newProducts.filter(
             (_, index) => index !== indexToRemove,
         );
-        setProducts(updatedProducts);
+        setNewProducts(updatedProducts);
         setRows(updatedRows);
         const getSubTotal = updatedRows.reduce(
             (acc, current) => acc + Number(current.total),
@@ -205,11 +187,11 @@ export default function Create() {
 
     const handlePriceChange = (e, index) => {
         const newRows = [...rows];
-        const newProducts = [...products];
-        newProducts[index].price = Number(e.target.value);
+        const changeNewProducts = [...newProducts];
+        changeNewProducts[index].price = Number(e.target.value);
         newRows[index].price = Number(e.target.value);
         newRows[index].total = newRows[index].price * newRows[index].qty;
-        setProducts(newProducts);
+        setNewProducts(changeNewProducts);
         setRows(newRows);
         const getSubTotal = newRows.reduce(
             (acc, current) => acc + Number(current.total),
@@ -276,9 +258,37 @@ export default function Create() {
 
                 setSupplierOptions(formattedSupplierOptions);
                 setPurchaseOrder(responsePurchaseOrder.data);
-                setProducts(responsePurchaseOrder.data.products);
-                const formattedRows = responsePurchaseOrder.data.products.map(
-                    (item) => ({
+                responsePurchaseOrder.data.purchase_request.products.map(
+                    (item) => {
+                        const newProductOption = {
+                            value: item.id,
+                            label: item.code + " | " + item.name,
+                            code: item.code,
+                            name: item.name,
+                            unit: item.unit,
+                            qty: item.pivot.request_qty,
+                        };
+                        const requestProduct = {
+                            id: item.id,
+                            qty: item.pivot.request_qty,
+                        };
+                        setRequestProducts((prevRequestProducts) => [
+                            ...prevRequestProducts,
+                            requestProduct,
+                        ]);
+                        setProductOptions((prevProductOptions) => [
+                            ...prevProductOptions,
+                            newProductOption,
+                        ]);
+                    },
+                );
+                responsePurchaseOrder.data.products.map((item) => {
+                    const newOrderProduct = {
+                        id: item.id,
+                        qty: item.pivot.qty,
+                        price: item.pivot.price,
+                    };
+                    const newFormatedRow = {
                         value: item.id,
                         code: item.code,
                         name: item.name,
@@ -286,22 +296,32 @@ export default function Create() {
                         qty: item.pivot.qty,
                         price: item.pivot.price,
                         total: item.pivot.qty * item.pivot.price,
-                    }),
-                );
-                const formattedProductOptions =
-                    responsePurchaseOrder.data.products.map((item) => ({
-                        value: item.id,
-                        label: item.code + " | " + item.name,
-                        code: item.code,
-                        name: item.name,
-                        unit: item.unit,
-                        qty: item.pivot.qty,
-                    }));
-                setProductOptions(formattedProductOptions);
-                setRows(formattedRows);
-                setSubTotal(responsePurchaseOrder.data.sub_total);
-                setTax(responsePurchaseOrder.data.tax);
-                setGrandTotal(responsePurchaseOrder.data.grand_total);
+                    };
+                    setNewProducts((prevNewProducts) => [
+                        ...prevNewProducts,
+                        newOrderProduct,
+                    ]);
+                    setRows((prevRows) => [...prevRows, newFormatedRow]);
+                });
+                const newFormatedRow = {
+                    value: null,
+                    code: null,
+                    name: null,
+                    unit: null,
+                    qty: null,
+                    price: null,
+                    total: 0,
+                };
+                setRows((prevRows) => [...prevRows, newFormatedRow]);
+                setData("sub_total", responsePurchaseOrder.data.sub_total);
+                setData("tax", responsePurchaseOrder.data.tax);
+                setData("grand_total", responsePurchaseOrder.data.grand_total);
+                setData((prevData) => ({
+                    ...prevData,
+                    supplier_id: responsePurchaseOrder.data.supplier_id,
+                    purchase_request_id:
+                        responsePurchaseOrder.data.purchase_request_id,
+                }));
             } catch (err) {
                 if (!err?.response) {
                     setError("No Server Response..!!");
@@ -322,25 +342,39 @@ export default function Create() {
         e.preventDefault();
         setGetErrors("");
 
-        const dataRequest = new FormData();
-        dataRequest.append("supplier_id", data.supplier_id);
-        dataRequest.append("purchase_request_id", data.purchase_request_id);
-        dataRequest.append("user_id", user.id);
-        dataRequest.append("date", data.date);
-        dataRequest.append("sub_total", data.sub_total);
-        dataRequest.append("tax", data.tax);
-        dataRequest.append("grand_total", data.grand_total);
-        products.map((product, index) => {
-            dataRequest.append(`products[${index}][id]`, product.id);
-            dataRequest.append(`products[${index}][qty]`, product.qty);
-            dataRequest.append(`products[${index}][price]`, product.price);
+        const dataOrder = new FormData();
+        dataOrder.append("supplier_id", data.supplier_id);
+        dataOrder.append("purchase_request_id", data.purchase_request_id);
+        dataOrder.append("user_id", user.id);
+        dataOrder.append("date", data.date);
+        dataOrder.append("sub_total", data.sub_total);
+        dataOrder.append("tax", data.tax);
+        dataOrder.append("grand_total", data.grand_total);
+        requestProducts.map((requestProduct, index) => {
+            dataOrder.append(
+                `request_products[${index}][id]`,
+                requestProduct.id,
+            );
+            dataOrder.append(
+                `request_products[${index}][qty]`,
+                requestProduct.qty,
+            );
+            dataOrder.append(
+                `request_products[${index}][price]`,
+                requestProduct.price,
+            );
+        });
+        newProducts.map((newProduct, index) => {
+            dataOrder.append(`products[${index}][id]`, newProduct.id);
+            dataOrder.append(`products[${index}][qty]`, newProduct.qty);
+            dataOrder.append(`products[${index}][price]`, newProduct.price);
         });
 
         try {
             setProcessing(true);
             const response = await api.post(
-                "/api/purchase-orders",
-                dataRequest,
+                `/api/purchase-orders/${orderId}/update`,
+                dataOrder,
                 {
                     headers: {
                         Authorization: `Bearer ${token}`,
@@ -350,7 +384,7 @@ export default function Create() {
             );
             router.visit("/purchase-orders", {
                 data: {
-                    message: "Penambahan data purchase order (PO) berhasil..!!",
+                    message: "Edit data purchase order (PO) berhasil..!!",
                 },
             });
         } catch (err) {
@@ -635,7 +669,7 @@ export default function Create() {
                                                 />
                                             </td>
                                             <td className="td-right">
-                                                {rupiah(row.total)}
+                                                {row.value && rupiah(row.total)}
                                             </td>
                                             <td className="td-center">
                                                 <div className="flex-all-center">
@@ -676,7 +710,7 @@ export default function Create() {
                                             Total
                                         </td>
                                         <td className="td-right font-semibold w-32">
-                                            {rupiah(subTotal)}
+                                            {rupiah(data.sub_total)}
                                         </td>
                                         <td className="border w-20 bg-slate-400"></td>
                                     </tr>
@@ -688,7 +722,7 @@ export default function Create() {
                                             PPN
                                         </td>
                                         <td className="td-right font-semibold w-32">
-                                            {rupiah(tax)}
+                                            {rupiah(data.tax)}
                                         </td>
                                         <td className="border w-20 bg-slate-400"></td>
                                     </tr>
@@ -700,7 +734,7 @@ export default function Create() {
                                             Grand Total
                                         </td>
                                         <td className="td-right font-semibold w-32">
-                                            {rupiah(grandTotal)}
+                                            {rupiah(data.grand_total)}
                                         </td>
                                         <td className="border w-20 bg-slate-400"></td>
                                     </tr>

@@ -45,8 +45,6 @@ export default function Show() {
                 );
                 setPurchaseOrder(response.data);
                 setProducts(response.data.products);
-                console.log(response.data.products);
-                console.log(response.data.order_products);
                 setPurchaseRequest(response.data.purchase_request);
                 setSupplier(response.data.supplier);
                 setWarehouse(response.data.purchase_request.warehouse);

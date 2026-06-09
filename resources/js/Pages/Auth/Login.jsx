@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { Head, router } from "@inertiajs/react";
-import axios from "axios";
 import Logo from "@/Assets/Img/logo-vista-media.png";
 
 import { api } from "@/apiService";
